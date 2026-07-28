@@ -1,0 +1,30 @@
+# Core simulation & environment
+simpy==4.1.2
+numpy==2.5.0
+PyYAML==6.0.3
+gymnasium==1.3.0
+
+# Plotting (training curves, verbose-episode traces, dashboard/report figures)
+matplotlib==3.11.1
+
+# Deep RL (Phase 5 -- DQN). CPU build; this exact wheel isn't on PyPI
+# proper, so install it separately if `pip install -r requirements.txt`
+# fails to resolve it:
+#   pip install torch==2.13.0+cpu --index-url https://download.pytorch.org/whl/cpu
+torch==2.13.0+cpu
+
+# Phase 7 dashboard
+# NOTE: the version pip would otherwise resolve (pandas 3.0.5 at time of
+# writing) had its compiled DLLs blocked by a Windows Application Control
+# policy in this project's environment. pandas==2.2.3 is the version
+# actually confirmed working -- if a fresh machine hits a pandas import
+# error, try this pin before assuming it's a code bug.
+pandas==2.2.3
+streamlit==1.60.0
+
+# Phase 8 findings report (Jupyter notebook) -- needed to open or
+# re-execute Phase8_Findings_Report.ipynb
+jupyter==1.1.1
+nbconvert==7.17.1
+ipykernel==7.3.0
+nbformat==5.10.4
