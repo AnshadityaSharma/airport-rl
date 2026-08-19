@@ -20,9 +20,9 @@ pip install torch==2.13.0+cpu --index-url https://download.pytorch.org/whl/cpu
 streamlit run dashboard/app.py
 ```
 
-The dashboard has two tabs: **Playback** (run one agent and watch each lane's queue, wait time, and reward update live through a simulated day) and **Compare agents** (run 2-4 agents on the same simulated day and see their metrics side by side).
+The dashboard has three tabs: **Playback** (run one agent and watch each lane's queue, wait time, and reward update live through a simulated day), **Compare agents** (run 2-4 agents on the same simulated day and see their metrics side by side), and **Exp 4: Grid World - TD** (a small panel for TD(0), the one algorithm that predicts a policy's value rather than controlling the checkpoint, so it doesn't fit the other two tabs).
 
-**New to the project?** [RUN.md](RUN.md) is a step-by-step walkthrough — setup, what every control does, how to read the per-lane display, and a guided tour that shows the project's main finding in three runs.
+**New to the project?** [RUN.md](RUN.md) is a step-by-step walkthrough — setup, what every control does, how to read the per-lane display, and a guided tour that builds up the project's main findings across five runs.
 
 ## Open the findings report
 
@@ -40,4 +40,4 @@ jupyter nbconvert --to notebook --execute --inplace Phase8_Findings_Report.ipynb
 
 ## Continuing the work
 
-See [PROGRESS.md](PROGRESS.md) for a full cold-start handoff — what's done, what's deliberately deferred, and the exact pattern to follow when adding a new algorithm.
+See [PROGRESS.md](PROGRESS.md) for a full cold-start handoff — every algorithm's status and key findings, and the exact pattern to follow when adding a new one.

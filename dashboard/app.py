@@ -31,7 +31,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from agent_registry import AGENT_REGISTRY, load_agent
+from agent_registry import AGENT_REGISTRY, RESULTS_DIR, load_agent
 
 CONFIGS = {
     "Domestic": "env/configs/domestic.yaml",
@@ -156,6 +156,45 @@ def compare_figure(results: dict, agent_labels: list):
     return fig
 
 
+def load_td_vs_mc_samples(config_name: str):
+    """Loads the precomputed per-state TD(0)-vs-MC sample for one config
+    (dashboard/precompute_td_vs_mc_samples.py), or None if it hasn't been
+    generated yet. Not computed live in the dashboard: the full comparison
+    train_td_learning.py runs takes ~25-70 minutes per config, so this
+    reads a small precomputed CSV instead.
+    """
+    path = RESULTS_DIR / "td_learning" / config_name / "td_vs_mc_samples.csv"
+    if not path.exists():
+        return None
+    return pd.read_csv(path)
+
+
+def td_vs_mc_figure(samples_by_config: dict):
+    """One scatter panel per config: TD(0)'s learned V(s) against the
+    first-visit Monte Carlo return estimate for the same sampled states,
+    both evaluating the SAME fixed (heuristic) policy. Points on the
+    diagonal are states where the two estimates agree; scatter away from
+    it is TD(0)'s bootstrapping error relative to MC's unbiased-but-higher-
+    variance return estimate.
+    """
+    n = len(samples_by_config)
+    fig, axes = plt.subplots(1, n, figsize=(6 * n, 5))
+    if n == 1:
+        axes = [axes]
+    for ax, (config_name, df) in zip(axes, samples_by_config.items()):
+        ax.scatter(df["mc_value"], df["td_value"], s=14, alpha=0.6, color="#0072B2")
+        lo = min(df["mc_value"].min(), df["td_value"].min())
+        hi = max(df["mc_value"].max(), df["td_value"].max())
+        ax.plot([lo, hi], [lo, hi], color="#888888", linestyle="--", linewidth=1, label="TD = MC (perfect agreement)")
+        ax.set_title(f"{config_name.capitalize()} ({len(df)} sampled states)", fontsize=11)
+        ax.set_xlabel("First-visit MC return estimate")
+        ax.set_ylabel("TD(0) predicted value")
+        ax.legend(fontsize=8)
+        ax.grid(alpha=0.25)
+    fig.tight_layout()
+    return fig
+
+
 def run_episode_headless(agent_label: str, config_name: str, config_path: str, seed: int):
     """Run one full episode with no playback delay or live rendering, and
     return its end-of-day summary plus cumulative reward.
@@ -173,7 +212,9 @@ def run_episode_headless(agent_label: str, config_name: str, config_path: str, s
     return env.sim.summary(), cumulative_reward
 
 
-playback_tab, compare_tab = st.tabs(["▶  Playback (one agent)", "⚖  Compare agents"])
+playback_tab, compare_tab, td_tab = st.tabs([
+    "▶  Playback (one agent)", "⚖  Compare agents", "📈  Exp 4: Grid World - TD",
+])
 
 
 # --------------------------------------------------------------------------
@@ -301,7 +342,7 @@ with playback_tab:
 with compare_tab:
     st.caption(
         "Runs 2-4 agents through the **same** simulated day and puts their results "
-        "side by side. Try International with SARSA and DQN together."
+        "side by side. Try International with Exp 7 (SARSA) and Exp 9 (DQN) together."
     )
 
     ccol1, ccol2 = st.columns([1, 1])
@@ -314,7 +355,7 @@ with compare_tab:
         cmp_agents = st.multiselect(
             "Agents to compare (pick 2-4)",
             list(AGENT_REGISTRY.keys()),
-            default=["SARSA", "DQN"],
+            default=["Exp 7: TD SARSA - Taxi-v2", "Exp 9: DQN - implementation - financial markets"],
             key="cmp_agents",
         )
 
@@ -374,3 +415,38 @@ with compare_tab:
             )
     else:
         st.info("Pick a config and 2-4 agents, then click **Run comparison**.")
+
+
+# --------------------------------------------------------------------------
+# Exp 4: Grid World - TD(0) prediction (not a control method)
+# --------------------------------------------------------------------------
+with td_tab:
+    st.caption(
+        "TD(0) is a **prediction** method — it estimates how good a fixed policy is, "
+        "state by state — not a **control** method that chooses actions, so it has no "
+        "lanes to open or close and can't run through the playback view above."
+    )
+
+    samples_by_config = {
+        config_name: df
+        for config_name in CONFIGS
+        if (df := load_td_vs_mc_samples(config_name.lower())) is not None
+    }
+
+    if not samples_by_config:
+        st.warning(
+            "No precomputed TD(0)-vs-MC sample found. Generate it with:\n\n"
+            "`python dashboard/precompute_td_vs_mc_samples.py`"
+        )
+    else:
+        st.subheader("TD(0) predicted value vs. Monte Carlo return, per sampled state")
+        fig = td_vs_mc_figure(samples_by_config)
+        st.pyplot(fig)
+        plt.close(fig)
+        st.caption(
+            "Both estimates evaluate the same heuristic policy on the same trajectories: "
+            "TD(0) bootstraps a value per state one step at a time, Monte Carlo averages "
+            "actual returns from that state to the end of the day. Agreement (points near "
+            "the dashed diagonal) is evidence TD(0)'s bootstrapped estimate is tracking the "
+            "policy's true value, not evidence about which policy is best."
+        )

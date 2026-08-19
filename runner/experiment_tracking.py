@@ -58,6 +58,13 @@ SYLLABUS_EXP_ID = {
     "ppo": 13,
     "ddpg": 14,
     "bandits": 15,
+    # Three exploration-strategy variants of the same syllabus item (15,
+    # bandits) -- each needs its own results/<name>/<config>/ folder (hence
+    # a distinct agent.name), but they all log under the same exp_id, the
+    # same way q_learning/international_extended reuses exp_id 8.
+    "bandit_epsilon_greedy": 15,
+    "bandit_ucb": 15,
+    "bandit_thompson": 15,
     "td0_vs_mc": 16,
     "dyna": 17,
     "sac": 19,

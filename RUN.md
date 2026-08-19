@@ -81,17 +81,24 @@ terminal.
 
 ## 3. The controls, one at a time
 
-The dashboard has two tabs. **Playback** runs one agent and shows you what it's
-doing moment to moment. **Compare agents** runs several agents and shows how they
-stack up.
+The dashboard has three tabs. **Playback** runs one agent and shows you what
+it's doing moment to moment. **Compare agents** runs several agents and shows
+how they stack up. **Exp 4: Grid World - TD** is a separate small panel for the
+one algorithm that doesn't fit either view (see section 7).
+
+The **Agent** dropdown labels match the course syllabus's table of contents
+numbering directly (`Exp 3`, `Exp 5`, `Exp 6`, ... ), sorted in that order —
+so you can read straight across from this guide to the assignment sheet
+without translating names. The two non-syllabus baselines (Fixed, Heuristic)
+come first since they're not graded experiments.
 
 ### Playback tab
 
 - **Config** — which airport to simulate: Domestic (easier) or International
   (harder). This changes the number of lanes, the passenger load, and whether
   there's an immigration stage.
-- **Agent** — which trained agent manages the checkpoint. There are 8, described
-  in section 5.
+- **Agent** — which trained agent manages the checkpoint. There are 18 entries,
+  described in section 8.
 - **Eval seed** — see section 4. Leave it at 42 unless you're deliberately
   testing a different day.
 - **Playback speed** — how long to pause between decision steps, purely for
@@ -106,8 +113,8 @@ stack up.
 - **Config** — same as above.
 - **Eval seed (shared by every agent)** — every agent you pick runs against this
   identical day.
-- **Agents to compare** — pick 2 to 4. Defaults to SARSA and DQN, which is the
-  most interesting pairing (see the guided tour).
+- **Agents to compare** — pick 2 to 4. Defaults to Exp 7 (SARSA) and Exp 9
+  (DQN), which is the most interesting pairing (see the guided tour).
 - **Run comparison** — runs them all and shows a table plus four bar charts.
 
 ---
@@ -187,7 +194,7 @@ Below the lanes you'll also see:
 
 ## 6. Guided tour — do these three runs in order
 
-### Run 1 — Domestic + "Fixed (all lanes open)"
+### Run 1 — Domestic + "Baseline: Fixed policy"
 
 A light day, and the simplest possible policy: open every lane and never touch
 anything. Watch the bars stay green almost the whole day.
@@ -197,7 +204,7 @@ anything. Watch the bars stay green almost the whole day.
 **Takeaway:** when the airport isn't busy, doing nothing clever works fine. Keep
 this number in mind — it's the bar every "smart" agent has to beat.
 
-### Run 2 — International + "SARSA"
+### Run 2 — International + "Exp 7: TD SARSA - Taxi-v2"
 
 Now the harder airport, managed by a tabular reinforcement learning agent. Watch
 what happens as the day builds: bars go amber, then red, and stay red. Some lanes
@@ -206,47 +213,113 @@ sit closed and dimmed while the open ones are overwhelmed.
 **Final numbers:** reward ≈ −11,745, average wait ≈ 100 minutes, ~70% crowding.
 
 **Takeaway:** this is a collapse. A hundred-minute average wait would be a
-disaster at a real airport. SARSA learned a policy that works on the small
-airport but falls apart on the big one — it never got enough experience of the
-much larger range of situations the international config produces, so its
-decisions in busy states are close to guesswork.
+disaster at a real airport. SARSA (Exp 7 on the syllabus) learned a policy that
+works on the small airport but falls apart on the big one — it never got enough
+experience of the much larger range of situations the international config
+produces, so its decisions in busy states are close to guesswork.
 
-### Run 3 — International + "DQN"
+### Run 3 — International + "Exp 9: DQN - implementation - financial markets"
 
 Same airport, same day, same seed — a deep reinforcement learning agent instead.
 
 **Final numbers:** reward ≈ −1,110, average wait ≈ 11 minutes, ~0.6% crowding.
 
-**Takeaway:** roughly a **9× better score and a 9× shorter wait** than SARSA on
-the identical day. DQN uses a neural network, which lets it generalize from
-situations it has seen to similar ones it hasn't — so it doesn't need to have
-visited every possible airport state during training. That's the core finding of
-this project.
+**Takeaway:** roughly a **9× better score and a 9× shorter wait** than SARSA (Exp
+7) on the identical day. DQN (Exp 9) uses a neural network, which lets it
+generalize from situations it has seen to similar ones it hasn't — so it doesn't
+need to have visited every possible airport state during training. This is the
+core finding of Phase 5's opening result — the rest of Phase 5 (Run 5 below)
+pushes it further still.
 
-### Run 4 — Compare tab: International, SARSA + DQN + Monte Carlo
+### Run 4 — Compare tab: International, Exp 7 (SARSA) + Exp 9 (DQN) + Exp 3 (Monte Carlo)
 
 Put all three side by side on the same day. The four bar charts make the ordering
-immediate: DQN close to acceptable, Monte Carlo mediocre, SARSA far off the
-scale. Each chart is labeled "higher is better" or "lower is better" so you don't
-have to remember which direction is good.
+immediate: DQN (Exp 9) close to acceptable, Monte Carlo (Exp 3) mediocre, SARSA
+(Exp 7) far off the scale. Each chart is labeled "higher is better" or "lower is
+better" so you don't have to remember which direction is good.
+
+### Run 5 — International + "Exp 14: DDPG (discrete-action adaptation)"
+
+DQN (Run 3) was the standout result once all of Phase 4 was done. It no longer
+is — as of this writing, DDPG's international score (reward ≈ −467.5, average
+wait ≈ 5.9 minutes) is the best of every algorithm trained on this project,
+ahead of DQN (−1,109.7), PPO (−614.2), and the naive Fixed baseline (−1,038.9)
+itself.
+
+**Takeaway:** this result comes with a real caveat, not just a number to admire
+— DDPG is normally a *continuous*-action algorithm, and this environment's
+action space is entirely discrete, so `agents/ddpg.py` uses a documented,
+non-canonical adaptation (a differentiable Gumbel-Softmax relaxation standing
+in for DDPG's usual continuous action vector) rather than textbook DDPG. The
+label says so every time you pick it for exactly this reason. That the
+workaround still produced the project's best result is itself worth noticing —
+see `PROGRESS.md` Section 2a for the full writeup, including why the
+alternative (building a genuine continuous action-space mode into the
+environment) was deliberately not built for this.
 
 ---
 
-## 7. The eight agents, briefly
+## 7. Exp 4: Grid World - TD — the one that doesn't fit the tabs above
 
-| Agent | What it is |
+Every agent above *controls* the checkpoint: at every step it chooses an action
+(open a lane, close one, redirect, do nothing). TD(0) (Exp 4 on the syllabus) is
+different — it's a **prediction** method, not a control method. It never chooses
+an action; instead it watches the heuristic baseline's fixed policy run and
+learns to estimate *how good that policy is* in each state, one step at a time.
+Since it has no lanes to open or close, it can't run through the same playback
+or compare views the other agents use — it gets its own small panel instead.
+
+That panel plots TD(0)'s learned value estimate against an independent
+first-visit Monte Carlo return estimate, for the same sampled states, for both
+Domestic and International. Points near the dashed diagonal are states where the
+two estimates agree; that's evidence TD(0)'s bootstrapped estimate is tracking
+the policy's true value, not a claim about which agent is "best" (TD(0) isn't
+competing with the other agents — it's evaluating a policy someone else wrote).
+
+If the panel shows a warning instead of a chart, generate its sample data once
+with:
+
+```bash
+python dashboard/precompute_td_vs_mc_samples.py
+```
+
+---
+
+## 8. The agents, briefly
+
+The dashboard's Agent dropdown is ordered and labeled to match the course
+syllabus's numbering directly — baselines first, then experiments in syllabus
+order — so it reads straight across from this table to the assignment sheet.
+
+| Agent (dropdown label) | What it is |
 |---|---|
-| **Fixed (all lanes open)** | Not learned at all — opens every lane and never acts. The naive baseline. |
-| **Heuristic (rule-based)** | Hand-written rules: open a lane when a queue gets long, close one when it's been idle. No learning. |
-| **Q-Learning** | Classic tabular RL. Learns a value for every situation-action pair it encounters. |
-| **SARSA** | Like Q-Learning but learns from the actions it actually takes rather than the best available one. |
-| **Monte Carlo** | Learns only from complete days rather than step by step. |
-| **Value Iteration** / **Policy Iteration** | Classical dynamic programming. ⚠️ These solve a deliberately *simplified* version of the problem (they can't see individual lanes, only totals), so their scores aren't directly comparable to the others — see PROGRESS.md. |
-| **DQN** | Deep RL — a neural network instead of a lookup table. The best performer on the hard config. |
+| **Baseline: Fixed policy** | Not learned at all — opens every lane and never acts. The naive baseline. |
+| **Baseline: Heuristic rule** | Hand-written rules: open a lane when a queue gets long, close one when it's been idle. No learning. |
+| **Exp 3: Grid World - Monte Carlo** | Learns only from complete days rather than step by step. |
+| **Exp 5: Implementing Value Iteration agents** / **Exp 6: Policy Iteration for the Grid World** | Classical dynamic programming. ⚠️ These solve a deliberately *simplified* version of the problem (they can't see individual lanes, only totals), so their scores aren't directly comparable to the others — see PROGRESS.md. |
+| **Exp 7: TD SARSA - Taxi-v2** | Like Q-Learning but learns from the actions it actually takes rather than the best available one. |
+| **Exp 8: Q-Learning - Taxi-v2** | Classic tabular RL. Learns a value for every situation-action pair it encounters. |
+| **Exp 9: DQN - implementation - financial markets** | Deep RL — a neural network instead of a lookup table. Phase 5's opening result: dramatically better than the tabular methods on the hard config. |
+| **Exp 10: Double DQN** | Same as DQN, but the network that picks the best next action and the one that scores it are decoupled, to fix a known bias. Matches DQN closely on the easy config; see PROGRESS.md for a documented case where it converged to a weaker policy on the hard one. |
+| **Exp 11: REINFORCE** | Learns a policy directly (a probability of taking each action) from whole-episode returns, rather than learning a value table. Matches the Fixed baseline almost exactly on both configs. |
+| **Exp 12: Actor-Critic (A2C)** | Learns a policy and a value estimate together, updating after every single step rather than waiting for a whole episode. |
+| **Exp 13: PPO** | Also learns a policy and value estimate together, but updates in careful, clipped batches over several collected episodes at once rather than one step at a time — one of the best performers on the hard config. |
+| **Exp 14: DDPG (discrete-action adaptation)** | ⚠️ DDPG is normally built for *continuous* actions; this environment's actions are discrete, so this uses a documented workaround rather than textbook DDPG (see PROGRESS.md). Currently the single best performer on the hard config regardless. |
+| **Exp 15: Bandit (Epsilon-greedy / UCB1 / Thompson Sampling)** | Three classic explore-vs-exploit strategies, restricted to only ever redirecting passengers between lanes (never opening/closing one). ⚠️ Not a textbook stationary bandit setting — see PROGRESS.md. |
+| **Exp 17: Dyna-Q (planning_steps=20)** | Like Q-Learning, but after every real step it also "imagines" replaying past experience through a learned model — a way of squeezing more learning out of the same amount of real-world interaction. |
+| **Exp 19: SAC (discrete)** | Learns a randomized policy and two value estimates together, automatically tuning how much it keeps exploring rather than following a fixed schedule. |
+
+Exp 4 (TD(0) prediction) isn't in this dropdown — it's a prediction, not a
+control method, and gets its own tab (see section 7 above). Exp 16 (TD(0) vs
+Monte Carlo comparison) and the Dyna-Q planning-step sweep (0/5/20/50 planning
+steps, not just the canonical 20 above) are validation/comparison experiments
+rather than individual trained agents, so they don't have their own dropdown
+entries either — see `results/td0_vs_mc/comparison_summary.json` and
+`results/dyna/<config>_planning<N>/` respectively.
 
 ---
 
-## 8. If something goes wrong
+## 9. If something goes wrong
 
 - **`ModuleNotFoundError`** — the virtual environment probably isn't activated,
   or `pip install -r requirements.txt` didn't finish. Re-do section 2.

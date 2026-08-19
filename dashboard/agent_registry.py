@@ -17,42 +17,105 @@ from agents.monte_carlo import MonteCarloAgent
 from agents.dp_value_iteration import ValueIterationAgent
 from agents.dp_policy_iteration import PolicyIterationAgent
 from agents.dqn import DQNAgent
+from agents.double_dqn import DoubleDQNAgent
+from agents.reinforce import ReinforceAgent
+from agents.actor_critic import ActorCriticAgent
+from agents.ppo import PPOAgent
+from agents.ddpg import DDPGAgent
+from agents.sac import SACAgent
+from agents.bandits import EpsilonGreedyBanditAgent, UCBBanditAgent, ThompsonSamplingBanditAgent
+from agents.dyna_q import DynaQAgent
 from env.gym_wrapper import AirportSecurityEnv
 
 RESULTS_DIR = Path("results")
 
+# Keys are ordered to match the course syllabus's table of contents (see
+# memory: syllabus-exp-id-mapping) -- baselines first, then experiments in
+# syllabus order -- not alphabetically or by build order. Dict insertion
+# order is what drives the dashboard dropdown's display order, so this
+# ordering IS the dropdown ordering; don't reorder without also checking
+# dashboard/app.py's default selections still refer to valid keys.
 AGENT_REGISTRY = {
-    "Fixed (all lanes open)": {
+    "Baseline: Fixed policy": {
         "obs_type": "continuous",
         "build": lambda env: FixedPolicyAgent(),
     },
-    "Heuristic (rule-based)": {
+    "Baseline: Heuristic rule": {
         "obs_type": "continuous",
         "build": lambda env: HeuristicLaneAgent(max_lanes=env.max_lanes),
     },
-    "Q-Learning": {
-        "obs_type": "discrete",
-        "build": lambda env: QLearningAgent(max_lanes=env.max_lanes, n_actions=env.action_space.n),
-    },
-    "SARSA": {
-        "obs_type": "discrete",
-        "build": lambda env: SarsaAgent(max_lanes=env.max_lanes, n_actions=env.action_space.n),
-    },
-    "Monte Carlo": {
+    "Exp 3: Grid World - Monte Carlo": {
         "obs_type": "discrete",
         "build": lambda env: MonteCarloAgent(max_lanes=env.max_lanes, n_actions=env.action_space.n),
     },
-    "Value Iteration": {
+    "Exp 5: Implementing Value Iteration agents": {
         "obs_type": "continuous",
         "build": lambda env: ValueIterationAgent(),
     },
-    "Policy Iteration": {
+    "Exp 6: Policy Iteration for the Grid World": {
         "obs_type": "continuous",
         "build": lambda env: PolicyIterationAgent(),
     },
-    "DQN": {
+    "Exp 7: TD SARSA - Taxi-v2": {
+        "obs_type": "discrete",
+        "build": lambda env: SarsaAgent(max_lanes=env.max_lanes, n_actions=env.action_space.n),
+    },
+    "Exp 8: Q-Learning - Taxi-v2": {
+        "obs_type": "discrete",
+        "build": lambda env: QLearningAgent(max_lanes=env.max_lanes, n_actions=env.action_space.n),
+    },
+    "Exp 9: DQN - implementation - financial markets": {
         "obs_type": "continuous",
         "build": lambda env: DQNAgent(state_dim=env.observation_space.shape[0], n_actions=env.action_space.n),
+    },
+    "Exp 10: Double DQN": {
+        "obs_type": "continuous",
+        "build": lambda env: DoubleDQNAgent(state_dim=env.observation_space.shape[0], n_actions=env.action_space.n),
+    },
+    "Exp 11: REINFORCE": {
+        "obs_type": "continuous",
+        "build": lambda env: ReinforceAgent(state_dim=env.observation_space.shape[0], n_actions=env.action_space.n),
+    },
+    "Exp 12: Actor-Critic (A2C)": {
+        "obs_type": "continuous",
+        "build": lambda env: ActorCriticAgent(state_dim=env.observation_space.shape[0], n_actions=env.action_space.n),
+    },
+    "Exp 13: PPO": {
+        "obs_type": "continuous",
+        "build": lambda env: PPOAgent(state_dim=env.observation_space.shape[0], n_actions=env.action_space.n),
+    },
+    # Non-canonical discrete-action adaptation, not textbook continuous-control
+    # DDPG -- see agents/ddpg.py module docstring. Label says so every time
+    # it's picked, not just in code comments/PROGRESS.md.
+    "Exp 14: DDPG (discrete-action adaptation)": {
+        "obs_type": "continuous",
+        "build": lambda env: DDPGAgent(state_dim=env.observation_space.shape[0], n_actions=env.action_space.n),
+    },
+    # Bandit-restricted full env (design confirmed with the user 2026-07-29) --
+    # see agents/bandits.py module docstring for the non-stationary-reward
+    # caveat. Three exploration strategies, same syllabus item (15).
+    "Exp 15: Bandit (Epsilon-greedy)": {
+        "obs_type": "discrete",
+        "build": lambda env: EpsilonGreedyBanditAgent(max_lanes=env.max_lanes),
+    },
+    "Exp 15: Bandit (UCB1)": {
+        "obs_type": "discrete",
+        "build": lambda env: UCBBanditAgent(max_lanes=env.max_lanes),
+    },
+    "Exp 15: Bandit (Thompson Sampling)": {
+        "obs_type": "discrete",
+        "build": lambda env: ThompsonSamplingBanditAgent(max_lanes=env.max_lanes),
+    },
+    # Canonical planning_steps=20 run -- see agents/dyna_q.py and
+    # train_dyna.py; the full 0/5/20/50 planning-step sweep is a separate
+    # analysis (results/dyna/<config>_planning<N>/), not in this dropdown.
+    "Exp 17: Dyna-Q (planning_steps=20)": {
+        "obs_type": "discrete",
+        "build": lambda env: DynaQAgent(max_lanes=env.max_lanes, n_actions=env.action_space.n, planning_steps=20),
+    },
+    "Exp 19: SAC (discrete)": {
+        "obs_type": "continuous",
+        "build": lambda env: SACAgent(state_dim=env.observation_space.shape[0], n_actions=env.action_space.n),
     },
 }
 
